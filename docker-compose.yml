@@ -1,0 +1,39 @@
+name: zct
+
+services:
+  backend:
+    build:
+      context: ./backend
+    container_name: zct-backend
+    restart: unless-stopped
+    env_file:
+      - ./backend/.env
+    environment:
+      APP_ENV: production
+      DATABASE_URL: sqlite+aiosqlite:////app/data/net_worth.db
+      TR_DATA_DIR: /app/data/tr
+      CORS_ORIGINS: http://localhost:3000
+      FINAPI_REDIRECT_URL: http://localhost:3000?finapi=connected
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./backend/data:/app/data
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        NEXT_PUBLIC_API_URL: http://localhost:8000
+    container_name: zct-frontend
+    restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      - "3000:3000"
